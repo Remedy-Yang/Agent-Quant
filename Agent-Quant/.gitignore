@@ -1,0 +1,13 @@
+__pycache__/
+*.pyc
+venv/
+.venv/
+data/*.csv
+.gemini/
+.DS_Store
+*.log
+.vscode/
+.idea/
+*.ipynb
+brain/
+*.db

@@ -1,0 +1,136 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Agent-Quant 量化指挥舱</title>
+    <!-- 引入炫酷字体 -->
+    <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@400;700&family=Noto+Sans+SC:wght@300;400;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/styles.css') }}">
+    <script src="https://cdn.staticfile.net/Chart.js/3.9.1/chart.min.js"></script>
+    <script src="https://cdn.staticfile.net/echarts/5.5.0/echarts.min.js"></script>
+    <script src="https://cdn.staticfile.net/marked/12.0.1/marked.min.js"></script>
+</head>
+<body>
+    <div class="background-animation"></div>
+    
+    <div class="container">
+        <!-- 侧边栏表单 -->
+        <aside class="sidebar glass-panel">
+            <div class="logo">
+                <h1>Agent<span>-Quant</span></h1>
+                <p>T+0 AI 决策系统</p>
+            </div>
+            
+            <form id="strategy-form">
+                <div class="input-group">
+                    <label for="symbol">🎯 目标标的 (代码)</label>
+                    <input type="text" id="symbol" name="symbol" value="513980" required>
+                </div>
+                
+                <div class="input-group">
+                    <label for="initial_amount">💼 持有股份 (股)</label>
+                    <input type="number" id="initial_amount" name="initial_amount" value="400" required>
+                </div>
+                
+                <div class="input-group">
+                    <label for="initial_price">💰 成本均价 (元)</label>
+                    <input type="number" step="0.001" id="initial_price" name="initial_price" value="0.675" required>
+                </div>
+                
+                <div class="input-group">
+                    <label for="available_cash">🏦 可用备用金 (元)</label>
+                    <input type="number" step="0.1" id="available_cash" name="available_cash" value="10000.0" required>
+                </div>
+                
+                <button type="submit" class="btn-primary" id="generate-btn">
+                    <span class="btn-text">生成今日 AI 策略</span>
+                    <div class="loader hidden" id="btn-loader"></div>
+                </button>
+            </form>
+            
+            <div class="fee-warning">
+                <p>⚡ 系统当前采用标准万分之三(0.0003)佣金模型，并强制最低5元收费。</p>
+            </div>
+        </aside>
+
+        <!-- 主控台区域 -->
+        <main class="dashboard">
+            <!-- 欢迎/加载页 -->
+            <div id="welcome-screen" class="glass-panel center-content">
+                <h2>等待数据注入...</h2>
+                <p>请在左侧输入您的持仓信息并发起请求</p>
+            </div>
+            
+            <!-- 结果面板 (默认隐藏) -->
+            <div id="results-screen" class="hidden">
+                <!-- 顶栏状态 -->
+                <header class="status-bar glass-panel">
+                    <div class="stat-box">
+                        <span class="label">昨天收盘</span>
+                        <span class="value" id="res-y-close">--</span>
+                    </div>
+                    <div class="stat-box">
+                        <span class="label">今日开盘</span>
+                        <span class="value" id="res-t-open">--</span>
+                    </div>
+                    <div class="stat-box highlight">
+                        <span class="label">实时报价</span>
+                        <span class="value" id="res-price">--</span>
+                    </div>
+                    <div class="stat-box">
+                        <span class="label">AI 情绪得分</span>
+                        <span class="value score" id="res-score">--/100</span>
+                    </div>
+                </header>
+                
+                <!-- 新增：全景 ECharts 互动大盘图表分析区 -->
+                <div class="chart-section glass-panel">
+                    <div id="intraday-chart" style="width: 100%; height: 350px;"></div>
+                </div>
+
+                <!-- T+0 Grid Cards -->
+                <div class="grid-cards">
+                    <div class="card glass-panel buy-card">
+                        <h3>👇 T+0 低吸买入计划</h3>
+                        <div class="price-big" id="res-buy-price">0.000 元</div>
+                        <ul class="action-details">
+                            <li>股数: <strong id="res-buy-amount">0</strong> 股</li>
+                            <li>耗资估算: <span id="res-buy-cost">0</span> 元 (含费)</li>
+                        </ul>
+                    </div>
+                    
+                    <div class="card glass-panel sell-card">
+                        <h3>👆 T+0 高抛抛售计划</h3>
+                        <div class="price-big" id="res-sell-price">0.000 元</div>
+                        <ul class="action-details">
+                            <li>股数: <strong id="res-sell-amount">0</strong> 股</li>
+                            <li>回笼估算: <span id="res-sell-cost">0</span> 元 (扣费后)</li>
+                        </ul>
+                    </div>
+                </div>
+                
+                <!-- AI 研报长文阅读区 (新版排版) -->
+                <div class="report-section glass-panel">
+                    <div class="report-header">
+                        <span class="pulse-dot"></span>
+                        <h2>AI 首席策略深度研报</h2>
+                    </div>
+                    
+                    <div class="markdown-body" id="res-report-md">
+                        <!-- Marked.js 解析出的 HTML 会填充在这里 -->
+                    </div>
+                    
+                    <!-- 后台原厂执行日志 (可以折叠/剥离到底部) -->
+                    <details class="system-logs-drawer">
+                        <summary>查看 T+0 量化引擎底层演算推演全过程</summary>
+                        <pre id="res-system-logs"></pre>
+                    </details>
+                </div>
+            </div>
+        </main>
+    </div>
+
+    <script src="{{ url_for('static', filename='js/app.js') }}"></script>
+</body>
+</html>
